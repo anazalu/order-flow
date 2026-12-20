@@ -7,9 +7,40 @@ services:
       - POSTGRES_DB=postgres
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
+    # Healthy once the server accepts TCP connections to orderflow_db, i.e. after create_db.sql has run.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres", "-d", "orderflow_db"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  # One-off: creates and updates the tables (Django migrations), then exits.
+  migrate:
+    build: ./back
+    command: python manage.py migrate
+    volumes:
+      - ./back:/code
+    environment:
+      - POSTGRES_HOST=db
+      - POSTGRES_NAME=orderflow_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    depends_on:
+      db:
+        condition: service_healthy
+  # One-off: adds the products if the table is empty, then exits.
+  seed:
+    build: ./db
+    command: psql -h db -U postgres -d orderflow_db -v ON_ERROR_STOP=1 -f /seed/seed_products.sql
+    volumes:
+      - ./db/seed_products.sql:/seed/seed_products.sql:ro
+    environment:
+      - PGPASSWORD=postgres
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
   web:
     build: ./back
-    command: python manage.py runserver 0.0.0.0:8000 # python manage.py migrate &&
+    command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - ./back:/code
     ports:
@@ -20,7 +51,8 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
     depends_on:
-      - db
+      seed:
+        condition: service_completed_successfully
   # jenkins:
   #   image: jenkins/jenkins:lts
   #   ports:

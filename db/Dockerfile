@@ -1,4 +1,4 @@
-FROM postgres:latest
+FROM postgres:16
 
 # ENV MYSQL_ROOT_PASSWORD=password
 
