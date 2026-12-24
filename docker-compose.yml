@@ -13,10 +13,10 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
-  # One-off: creates and updates the tables (Django migrations), then exits.
+  # One-off: creates and updates the tables (Django migrations), adds the delivery slots for the next 7 days, then exits.
   migrate:
     build: ./back
-    command: python manage.py migrate
+    command: sh -c "python manage.py migrate && python manage.py seed_slots"
     volumes:
       - ./back:/code
     environment:

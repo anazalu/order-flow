@@ -82,9 +82,7 @@ Selenium uses chromedriver.exe. The path to this executable must be in the PATH 
 
 ### Jenkins
 ```
-1e547ec3a3704240adec76ed3b82cc15
-19f2362a48f74a39b6df2afb0713ddab
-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
+
 ```
 
 ## Links

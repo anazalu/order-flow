@@ -15,7 +15,7 @@ Including another URLconf
 """
 # from django.contrib import admin
 from django.urls import path
-from orderapi import views
+from orderapi import booking_views, views
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
@@ -24,6 +24,13 @@ urlpatterns = [
     # path('api/users/', views.UserList.as_view(), name='user-list'),
     # path('api/users/<int:pk>/', views.UserDetail.as_view(), name='user-detail'),
     path('api/orders/', views.LatestOrder.as_view(), name='order-get-latest'),
+    path('api/orders/placed/', booking_views.PlacedOrderList.as_view(), name='order-placed-list'),
+    path('api/orders/<int:pk>/book/', booking_views.BookOrder.as_view(), name='order-book'),
+    path('api/slots/', booking_views.SlotList.as_view(), name='slot-list'),
+    path('api/staff/orders/', booking_views.StaffOrderList.as_view(), name='staff-order-list'),
+    path('api/staff/orders/<int:pk>/confirm/', booking_views.ConfirmBooking.as_view(), name='staff-order-confirm'),
+    path('api/staff/orders/<int:pk>/deliver/', booking_views.ConfirmDelivery.as_view(), name='staff-order-deliver'),
+    path('api/staff/slots/', booking_views.StaffSlotCreate.as_view(), name='staff-slot-create'),
     # path('api/orders/<int:pk>/', views.OrderDetail.as_view(), name='order-detail'),
     path('api/cart/items/', views.CartItemCreateList.as_view(), name='cart-item-create-list'),
     path('api/cart/items/<int:pk>/', views.CartItemDetail.as_view(), name='cart-item-detail'),
