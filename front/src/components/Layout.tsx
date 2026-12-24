@@ -6,6 +6,8 @@ import { Product, Item } from '../types';
 import Header from './Header';
 import ProductsContainer from './ProductsContainer';
 import CartItemsContainer from './CartItemsContainer';
+import DeliveryBooking from './DeliveryBooking';
+import PlacedOrders from './PlacedOrders';
 import LoginForm from './LoginForm';
 import RegistrationForm from './RegistrationForm';
 
@@ -63,6 +65,8 @@ export default function Layout() {
           <Grid item xs={4}>
             <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 64px)' }}>
               <CartItemsContainer products={products} items={items} />
+              {items && items.length > 0 && <DeliveryBooking token={token} />}
+              <PlacedOrders token={token} />
             </div>
           </Grid>
         </Grid>

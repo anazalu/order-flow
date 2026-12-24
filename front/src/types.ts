@@ -13,3 +13,19 @@ export interface Item {
     product_id: number;
     quantity: number;
 }
+
+export interface DeliverySlot {
+    id: number;
+    start: string;
+    end: string;
+    capacity: number;
+    free: number;
+}
+
+export interface PlacedOrder {
+    id: number;
+    status: 'booked' | 'confirmed' | 'delivered';
+    created_at: string;
+    slot: DeliverySlot;
+    items: { product_id: number; name: string; quantity: number }[];
+}
