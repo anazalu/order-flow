@@ -226,6 +226,12 @@ class OrderListTest(ApiTestCase):
             self.staff.get('/api/staff/orders/')
 
 
+class StaffPortalTest(TestCase):
+    def test_the_portal_opens_without_login(self):
+        response = self.client.get('/staff/')
+        self.assertContains(response, '<title>Orders - OrderFlow Staff</title>')
+
+
 class AuthenticationTest(ApiTestCase):
     def test_buyer_endpoints_need_a_token(self):
         anonymous = APIClient()

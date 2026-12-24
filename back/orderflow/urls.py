@@ -15,10 +15,12 @@ Including another URLconf
 """
 # from django.contrib import admin
 from django.urls import path
+from django.views.generic import TemplateView
 from orderapi import booking_views, views
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
+    path('staff/', TemplateView.as_view(template_name='staff/orders.html'), name='staff-portal'),
     path('api/products/', views.ProductList.as_view(), name='product-list'),
     path('api/products/<int:pk>/', views.ProductDetail.as_view(), name='product-detail'),
     # path('api/users/', views.UserList.as_view(), name='user-list'),

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orders - OrderFlow Staff</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2328; background: #fff; }
+    header { background: #263238; color: #fff; padding: 1rem 1.5rem; font-size: 1.25rem; }
+    main { padding: 0 1.5rem 2rem; }
+    #message { min-height: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid #cfd8dc; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    button { font: inherit; padding: .4rem .8rem; border: 0; border-radius: 4px; background: #0d47a1; color: #fff; cursor: pointer; }
+    button:disabled { background: #5f6b73; cursor: default; }
+    :focus-visible { outline: 3px solid #e65100; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <header>OrderFlow Staff</header>
+  <main>
+    <h1 id="title">Orders</h1>
+    <p id="message" role="status"></p>
+    <table aria-labelledby="title">
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Buyer</th>
+          <th scope="col">Items</th>
+          <th scope="col">Delivery time</th>
+          <th scope="col">Status</th>
+          <th scope="col">Booking</th>
+          <th scope="col">Delivery</th>
+        </tr>
+      </thead>
+      <tbody id="orders"></tbody>
+    </table>
+    <p id="empty" hidden>There are no orders yet.</p>
+  </main>
+
+  <script>
+    const POLL_MS = 3000;
+    const TIME_ZONE = 'Europe/Riga'; // the shop's time, wherever the browser is
+    const STATUS_TEXT = { booked: 'Booked', confirmed: 'Confirmed', delivered: 'Delivered' };
+    const LOAD_ERROR = 'The orders could not be loaded. Trying again…';
+
+    const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TIME_ZONE });
+    const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE });
+
+    const tbody = document.getElementById('orders');
+    const message = document.getElementById('message');
+    let latestRefresh = 0;
+
+    function showMessage(text) {
+      if (message.textContent !== text) message.textContent = text;
+    }
+
+    function slotText(slot) {
+      const start = new Date(slot.start);
+      return `${day.format(start)}, ${time.format(start)}–${time.format(new Date(slot.end))}`;
+    }
+
+    function actionButton(text, order, action, doneText) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.setAttribute('aria-label', `${text} for order ${order.id}`);
+      button.addEventListener('click', () => perform(button, order.id, action, doneText));
+      return button;
+    }
+
+    // Each action has its own column. If "Confirm delivery" appeared in the place of
+    // "Confirm booking", a double click would do both.
+    function buildRow(order) {
+      const row = document.createElement('tr');
+      row.id = `order-${order.id}`;
+
+      const header = document.createElement('th');
+      header.scope = 'row';
+      header.tabIndex = -1; // takes the focus when a focused button disappears
+      header.textContent = order.id;
+
+      const items = document.createElement('ul');
+      for (const item of order.items) {
+        const li = document.createElement('li');
+        li.textContent = `${item.name} x ${item.quantity}`;
+        items.append(li);
+      }
+
+      const booking = order.status === 'booked'
+        ? actionButton('Confirm booking', order, 'confirm', `The booking of order ${order.id} is confirmed.`)
+        : 'Confirmed';
+      let delivery = 'Waiting for the booking';
+      if (order.status === 'confirmed') {
+        delivery = actionButton('Confirm delivery', order, 'deliver', `Order ${order.id} is delivered.`);
+      } else if (order.status === 'delivered') {
+        delivery = 'Delivered';
+      }
+
+      row.append(header);
+      for (const content of [order.buyer, items, slotText(order.slot), STATUS_TEXT[order.status], booking, delivery]) {
+        const cell = document.createElement('td');
+        cell.append(content);
+        row.append(cell);
+      }
+      return row;
+    }
+
+    // Only the status of a placed order can change, so other rows stay untouched and keep their focus.
+    function render(orders) {
+      const ids = new Set(orders.map(order => `order-${order.id}`));
+      for (const row of [...tbody.children]) if (!ids.has(row.id)) row.remove();
+      orders.forEach((order, index) => {
+        const current = document.getElementById(`order-${order.id}`);
+        if (current && current.dataset.status === order.status) return;
+        const row = buildRow(order);
+        row.dataset.status = order.status;
+        if (current) {
+          const hadFocus = current.contains(document.activeElement);
+          current.replaceWith(row);
+          if (hadFocus) row.firstChild.focus();
+        } else {
+          tbody.insertBefore(row, tbody.children[index] || null);
+        }
+      });
+      document.getElementById('empty').hidden = orders.length > 0;
+    }
+
+    async function refresh() {
+      const id = ++latestRefresh;
+      try {
+        const response = await fetch('/api/staff/orders/');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const orders = await response.json();
+        if (id !== latestRefresh) return; // a newer refresh has started: this answer may be out of date
+        render(orders);
+        if (message.textContent === LOAD_ERROR) showMessage('');
+      } catch (error) {
+        if (id === latestRefresh) showMessage(LOAD_ERROR);
+      }
+    }
+
+    async function perform(button, orderId, action, doneText) {
+      const header = button.closest('tr').firstChild;
+      header.focus(); // a disabled button would lose the focus
+      button.disabled = true;
+      let result = doneText;
+      try {
+        const response = await fetch(`/api/staff/orders/${orderId}/${action}/`, { method: 'POST' });
+        if (!response.ok) result = (await response.json()).detail;
+      } catch (error) {
+        result = `Order ${orderId} could not be updated. Please try again.`;
+      }
+      await refresh();
+      button.disabled = false; // still on the page only if the order did not change
+      showMessage(result);
+    }
+
+    async function poll() {
+      await refresh();
+      setTimeout(poll, POLL_MS);
+    }
+    poll();
+  </script>
+</body>
+</html>
