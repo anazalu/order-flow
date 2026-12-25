@@ -5,12 +5,6 @@ import { PlacedOrder } from '../types';
 import { slotText } from '../slotText';
 
 const POLL_MS = 3000;
-// On a phone this column is only about 110 px wide: no icon there, and long words may break
-const fitNarrowColumn = {
-    overflowWrap: 'anywhere',
-    paddingX: { xs: 1, sm: 2 },
-    '& .MuiAlert-icon': { display: { xs: 'none', sm: 'flex' } },
-};
 
 interface PlacedOrdersProps {
     token: string;
@@ -54,9 +48,7 @@ export default function PlacedOrders({ token }: PlacedOrdersProps) {
                             {order.items.map((item) => `${item.name} x ${item.quantity}`).join(', ')}
                         </Typography>
                         {/* role="status": a screen reader reads the text when it changes */}
-                        <Alert role="status" severity={notification(order).severity} sx={fitNarrowColumn}>
-                            {notification(order).text}
-                        </Alert>
+                        <Alert role="status" severity={notification(order).severity}>{notification(order).text}</Alert>
                     </li>
                 ))}
             </ul>
